@@ -1,70 +1,10 @@
 // this files hold the displace, collide, bc kernals
 
-void displace(pop * p1, pop * p2, popt * pt1, popt * pt2) { // streams p1 to p2 and pt1 to pt2
-   // Velocity populations, 9 populations
-   /*********************************************
-    *                                           *
-    *        x  y                               *
-    * 0    (+0,+0)         6    2    5          *
-    * 1    (+1,+0)          \   |   /           *
-    * 2    (+0,+1)           \  |  /            *
-    * 3    (-1,+0)            \ | /             *
-    * 4    ( 0,-1)      3 <---- 0 ----> 1       *
-    * 5    (+1,+1)            / | \             *
-    * 6    (-1,+1)           /  |  \            *
-    * 7    (-1,-1)          /   |   \           *
-    * 8    (+1,-1)         7    4    8          * 
-    *                                           *
-    *********************************************/
-
-   // Temperature populations,  4 populations
-   /*********************************************
-    *                                           *
-    *        x  y                               *
-    * 0    (+1,+0)              1               *
-    * 1    (+0,+1)              |               *
-    * 2    (-1,+0)              |               *
-    * 3    (+0,-1)              |               *
-    *                   2 <-----+----> 0        *
-    *                           |               *
-    *                           |               *
-    *                           |               *
-    *                           3               * 
-    *                                           *
-    *********************************************/
-  int x, y, idx;
-  int xm, xp, ym, yp;
-
-  for (x=1; x<NX+1; x++) { // y is contiguous in memory, keep it the inner loop
-    xm = x-1;
-    xp = x+1;
-    for (y=1; y<NY+1; y++) {
-      ym = y-1;
-      yp = y+1;
-      idx = IDX(y, x);
-
-      p2[idx].p[0] = p1[IDX(y,   x)].p[0]; 
-      p2[idx].p[1] = p1[IDX(y,  xm)].p[1]; 
-      p2[idx].p[5] = p1[IDX(ym, xm)].p[5]; 
-      p2[idx].p[2] = p1[IDX(ym,  x)].p[2]; 
-      p2[idx].p[6] = p1[IDX(ym, xp)].p[6]; 
-      p2[idx].p[3] = p1[IDX(y,  xp)].p[3]; 
-      p2[idx].p[7] = p1[IDX(yp, xp)].p[7]; 
-      p2[idx].p[4] = p1[IDX(yp,  x)].p[4]; 
-      p2[idx].p[8] = p1[IDX(yp, xm)].p[8]; 
-
-      pt2[idx].p[0] = pt1[IDX(y, xm)].p[0]; 
-      pt2[idx].p[1] = pt1[IDX(ym,  x)].p[1]; 
-      pt2[idx].p[2] = pt1[IDX(y,  xp)].p[2]; 
-      pt2[idx].p[3] = pt1[IDX(yp,  x)].p[3]; 
-    }  
-  }
-}
-
+// streams p1/pt1 and collides + applies forces, writing the result to p2/pt2 in one pass
 #ifdef ACCELERATION
-void collide(pop * p, popt * pt, data_t epssin) // and force
+void stream_collide(pop * p1, pop * p2, popt * pt1, popt * pt2, data_t epssin)
 #else
-void collide(pop * p, popt * pt) // and force
+void stream_collide(pop * p1, pop * p2, popt * pt1, popt * pt2)
 #endif
 {
    int x, y, pp, idx;
@@ -73,8 +13,9 @@ void collide(pop * p, popt * pt) // and force
    data_t sumsq, sumsq2;
    data_t invtau, rho, irho;
    data_t ui, vi, uv;
-   pop p_eq, R;
-   popt pt_eq;
+   pop p_eq, R, p;
+   popt pt_eq, pt;
+   int xm, xp, ym, yp;
    data_t invtaut,ff_buoy,tauRdrho,ff_bodyrho,Rterm;
 
    invtau = 1.0 / tau;
@@ -85,8 +26,25 @@ void collide(pop * p, popt * pt) // and force
    for (x=1; x<NX+1; x++) { // on the bulk, y is contiguous in memory
       for (y=1; y<NY+1; y++) {
          idx = IDX(y, x);
-         T = vt(pt[idx]);
-         rho = m(p[idx]);
+         xm = x-1; xp = x+1; ym = y-1; yp = y+1;
+
+         p.p[0] = p1[IDX(y,   x)].p[0];
+         p.p[1] = p1[IDX(y,  xm)].p[1];
+         p.p[5] = p1[IDX(ym, xm)].p[5];
+         p.p[2] = p1[IDX(ym,  x)].p[2];
+         p.p[6] = p1[IDX(ym, xp)].p[6];
+         p.p[3] = p1[IDX(y,  xp)].p[3];
+         p.p[7] = p1[IDX(yp, xp)].p[7];
+         p.p[4] = p1[IDX(yp,  x)].p[4];
+         p.p[8] = p1[IDX(yp, xm)].p[8];
+
+         pt.p[0] = pt1[IDX(y, xm)].p[0];
+         pt.p[1] = pt1[IDX(ym,  x)].p[1];
+         pt.p[2] = pt1[IDX(y,  xp)].p[2];
+         pt.p[3] = pt1[IDX(yp,  x)].p[3];
+
+         T = vt(pt);
+         rho = m(p);
          // force = He et al. [39]
 #ifdef ACCELERATION
          ff_buoy = rho*alphag*(T-T0)*(1.+epssin); // added acceraltion term
@@ -96,8 +54,8 @@ void collide(pop * p, popt * pt) // and force
          ff_bodyrho = ff_body*rho;
 
          irho = 1.0 / rho;
-         u = (vx(p[idx]) + 0.5*ff_bodyrho) * irho;
-         v = (vy(p[idx]) + 0.5*ff_buoy) * irho;
+         u = (vx(p) + 0.5*ff_bodyrho) * irho;
+         v = (vy(p) + 0.5*ff_buoy) * irho;
          u2 = u * u;
          v2 = v * v;
 
@@ -153,11 +111,11 @@ void collide(pop * p, popt * pt) // and force
          pt_eq.p[3] = 0.25*T*(1-2.*v);
 
          for (pp=0; pp<NPOP; pp++) {
-            p[idx].p[pp] += -invtau * (p[idx].p[pp] - p_eq.p[pp]) + R.p[pp];
+            p2[idx].p[pp] = p.p[pp] - invtau * (p.p[pp] - p_eq.p[pp]) + R.p[pp];
          }
       
          for (pp=0; pp<NPOPT; pp++) {
-            pt[idx].p[pp] += -invtaut * (pt[idx].p[pp] - pt_eq.p[pp]);
+            pt2[idx].p[pp] = pt.p[pp] - invtaut * (pt.p[pp] - pt_eq.p[pp]);
          }
       }
    }
