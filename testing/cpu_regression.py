@@ -88,10 +88,10 @@ def main():
         rtol = RTOL[CASES[n].get("usedtype", "double")]
         for f, a in r.items():
             ref = golden["%s/%s" % (n, f)]
-            err = np.max(np.abs(a - ref) / (np.abs(ref) + 1e-12))
+            err = np.max(np.abs(a - ref)) / np.max(np.abs(ref))  # scale-normalised: u,v cross zero
             good = bool(np.all(np.isfinite(a))) and err <= rtol
             ok &= good
-            print("%-14s %-5s max rel err %.2e %s" % (n, f, err, "ok" if good else "FAIL"))
+            print("%-14s %-5s max err/scale %.2e %s" % (n, f, err, "ok" if good else "FAIL"))
     if not mode.no_bench:
         bench(lbmd2q9)
     print("\nREGRESSION", "PASSED" if ok else "FAILED")
