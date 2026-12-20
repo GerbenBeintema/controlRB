@@ -1,4 +1,4 @@
-// this files hold the stream_collide, bc kernals
+// This file holds the stream_collide and bc kernels
 
 // Velocity populations, 9 populations
 /*********************************************
