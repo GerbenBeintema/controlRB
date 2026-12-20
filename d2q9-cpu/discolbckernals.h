@@ -35,12 +35,12 @@ void displace(pop * p1, pop * p2, popt * pt1, popt * pt2) { // streams p1 to p2 
   int x, y, idx;
   int xm, xp, ym, yp;
 
-  for (y=1; y<NY+1; y++) {
-    ym = y-1;
-    yp = y+1;
-    for (x=1; x<NX+1; x++) {
-      xm = x-1;
-      xp = x+1;
+  for (x=1; x<NX+1; x++) { // y is contiguous in memory, keep it the inner loop
+    xm = x-1;
+    xp = x+1;
+    for (y=1; y<NY+1; y++) {
+      ym = y-1;
+      yp = y+1;
       idx = IDX(y, x);
 
       p2[idx].p[0] = p1[IDX(y,   x)].p[0]; 
@@ -82,8 +82,8 @@ void collide(pop * p, popt * pt) // and force
    // d2q4: Numerical study of lattice Boltzmann methods for a convection–diffusion equation coupled with Navier–Stokes equations
    // forcing: book: The Lattice Boltzmann Method Principles and Practice in  
    //          6.4 Alternative Forcing Schemes (p. 241) method: He et al. [39] 
-   for (y=1; y<NY+1; y++) { // on the bulk
-      for (x=1; x<NX+1; x++) {
+   for (x=1; x<NX+1; x++) { // on the bulk, y is contiguous in memory
+      for (y=1; y<NY+1; y++) {
          idx = IDX(y, x);
          T = vt(pt[idx]);
          rho = m(p[idx]);
