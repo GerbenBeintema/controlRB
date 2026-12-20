@@ -76,7 +76,7 @@
 
 
 lib:
-	gcc -Wall -lm -fPIC -shared \
+	gcc -O3 -march=native -mno-fma -funroll-loops -ffinite-math-only -fno-math-errno -fno-trapping-math -fno-signed-zeros -fassociative-math -freciprocal-math -Wall -lm -fPIC -shared \
 	-DNX=${NX} -DNY=${NY} -DNSIM=${NSIM} -DTBOT0=${TBOT0} -DTTOP0=${TTOP0} -DT0=${T0} -D${wallprop} \
 	-Dalphag=${alphag} -Dff_body=${ff_body} -Dtau=${tau} -Dtaut=${taut} -D${acceleration} -Dseed=${seed} \
 	-D${usedtype} \

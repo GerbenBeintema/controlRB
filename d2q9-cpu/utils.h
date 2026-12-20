@@ -13,9 +13,9 @@ void calxyUvrhot(simulation * sim) { // uses p1
       temperaturevec = sim->temperature + s*NXP2*NYP2;
       p1 = sim->p1+s*NXP2*NYP2;
       pt1 = sim->pt1+s*NXP2*NYP2;
-      for (y = 0; y < NYP2; y++)
+      for (x = 0; x < NXP2; x++)
       {
-         for (x=0;x<NXP2;x++) {
+         for (y=0;y<NYP2;y++) {
             idx = IDX(y, x);
             T = vt( pt1[idx] );
             rho = m(p1[idx]);

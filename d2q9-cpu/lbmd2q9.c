@@ -133,12 +133,11 @@ void lonesteps(simulation * sim, int s, int n2steps) { // step simulation s for 
    {
 
       bc(p1,pt1,bottemp,toptemp); //update boundary
-      displace(p1,p2,pt1,pt2); // streaming from p1 to p2
 #ifdef ACCELERATION
       epssin = eps*sin(omega*(((data_t) t[0])+0.5));
-      collide(p2,pt2,epssin);
+      stream_collide(p1,p2,pt1,pt2,epssin); // streaming from p1, collision and forces, into p2
 #else
-      collide(p2,pt2); // collision and forces step
+      stream_collide(p1,p2,pt1,pt2);
 #endif
       // swap p1 p2 pointers, pt1, pt2 such that pt
       ptemp = p1;
