@@ -71,7 +71,7 @@ void collide(pop * p, popt * pt) // and force
    data_t u, v, T;
    data_t u2,v2, u2d2cs4, v2d2cs4;
    data_t sumsq, sumsq2;
-   data_t invtau, rho;
+   data_t invtau, rho, irho;
    data_t ui, vi, uv;
    pop p_eq, R;
    popt pt_eq;
@@ -95,15 +95,16 @@ void collide(pop * p, popt * pt) // and force
 #endif
          ff_bodyrho = ff_body*rho;
 
-         u = (vx(p[idx]) + 0.5*ff_bodyrho) / rho;
-         v = (vy(p[idx]) + 0.5*ff_buoy) / rho;
+         irho = 1.0 / rho;
+         u = (vx(p[idx]) + 0.5*ff_bodyrho) * irho;
+         v = (vy(p[idx]) + 0.5*ff_buoy) * irho;
          u2 = u * u;
          v2 = v * v;
 
-         sumsq  = (u2 + v2) / cs22;
+         sumsq  = (u2 + v2) * (1.0 / cs22);
          sumsq2 = sumsq * (1.0 - cs2) * cs2i;
-         u2d2cs4 = u2 / cssq; // cssq = 2/9 = 2*cs2**2
-         v2d2cs4 = v2 / cssq;
+         u2d2cs4 = u2 * (1.0 / cssq); // cssq = 2/9 = 2*cs2**2
+         v2d2cs4 = v2 * (1.0 / cssq);
 
          ui = u * cs2i;
          vi = v * cs2i;
@@ -122,7 +123,7 @@ void collide(pop * p, popt * pt) // and force
          // source term
          //R.p[i] = tauR*(ff_body*(cix - u) + ff_buoy*(ciy - v))/T*p_eq.p[i];
          //tauR = (1-1/(2*tau))
-         tauRdrho = cs2i*tauR/rho;
+         tauRdrho = cs2i*tauR*irho;
          Rterm = -ff_bodyrho*u-ff_buoy*v;
          /*
          R.p[0] = tauRdrho*(ff_bodyrho*(0. - u) + ff_buoy*(0. - v))*p_eq.p[0]; //to be optimised
